@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: commit-message-format
+        name: Check commit message format
+        entry: python3 scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
+        pass_filenames: true
