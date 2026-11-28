@@ -4,7 +4,9 @@
 Rules:
 - Subject line: <= 72 chars.
 - Body/footer lines: <= 80 chars.
-- If a GitHub issue is referenced (#123), verify it exists in this project.
+- Every message must either reference at least one issue or explicitly state
+  ``Refs: none``.
+- If a GitHub issue is referenced, verify it exists in this project.
 """
 
 from __future__ import annotations
@@ -20,7 +22,25 @@ from pathlib import Path
 
 SUBJECT_MAX = 72
 LINE_MAX = 80
-ISSUE_REF_RE = re.compile(r"(?<![\w/])#(\d+)\b")
+
+# Every common way of marking a GitHub issue reference in a commit message.
+ISSUE_REF_PATTERNS = (
+    re.compile(r"(?<![\w/])#(?P<number>\d+)\b"),  # #123
+    re.compile(r"\bGH-(?P<number>\d+)\b", re.IGNORECASE),  # GH-123
+    re.compile(r"\b[\w.-]+/[\w.-]+#(?P<number>\d+)\b"),  # owner/repo#123
+    re.compile(  # https://github.com/owner/repo/issues/123
+        r"https?://github\.com/[\w.-]+/[\w.-]+/(?:issues|pull)/(?P<number>\d+)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(  # Refs: 123, Fixes: 123, Issue: 123, ...
+        r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|issues?)"
+        r"\s*:\s*#?(?P<number>\d+)\b",
+        re.IGNORECASE,
+    ),
+)
+NO_REF_RE = re.compile(
+    r"^\s*refs?\s*:\s*(?:none|n/?a|-)\s*\.?\s*$", re.IGNORECASE
+)
 
 
 def git_repo_slug() -> str | None:
@@ -63,6 +83,20 @@ def issue_exists(slug: str, number: str) -> tuple[bool, str | None]:
         return False, str(e)
 
 
+def collect_refs(content: list[str]) -> set[str]:
+    """Return issue numbers marked in any of the supported forms."""
+    refs: set[str] = set()
+    for line in content:
+        for pattern in ISSUE_REF_PATTERNS:
+            refs.update(match.group("number") for match in pattern.finditer(line))
+    return refs
+
+
+def has_no_ref_marker(content: list[str]) -> bool:
+    """Return True when the message explicitly states that no issue applies."""
+    return any(NO_REF_RE.fullmatch(line) for line in content)
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("Usage: check_commit_msg.py <commit-msg-file>", file=sys.stderr)
@@ -102,7 +136,20 @@ def main() -> int:
                 f"Line {i} exceeds {LINE_MAX} characters: {len(line)}."
             )
 
-    refs = sorted({m.group(1) for line in content for m in ISSUE_REF_RE.finditer(line)})
+    refs = collect_refs(content)
+    no_ref_stated = has_no_ref_marker(content)
+
+    if not refs and not no_ref_stated:
+        errors.append(
+            "No issue reference found. Add one (e.g. 'Refs: #123')"
+            " or state 'Refs: none'."
+        )
+    elif refs and no_ref_stated:
+        errors.append(
+            "Conflicting markers: issue references were found"
+            " together with 'Refs: none'."
+        )
+
     if refs:
         slug = git_repo_slug()
         if not slug:
@@ -110,7 +157,7 @@ def main() -> int:
                 "Cannot determine GitHub repository for issue reference check."
             )
         else:
-            for number in refs:
+            for number in sorted(refs):
                 ok, reason = issue_exists(slug, number)
                 if not ok:
                     errors.append(
