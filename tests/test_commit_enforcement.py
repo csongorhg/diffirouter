@@ -163,6 +163,14 @@ class CommitRangeTests(GitSandbox):
         self.assertEqual(empty.returncode, 0, empty.stderr)
         self.assertIn("Checked 0 commit(s)", empty.stdout)
 
+    def test_range_validation_preserves_subject_whitespace(self):
+        base = self.commit("chore: valid base\n\nRefs: #27")
+        self.command("git", "commit", "--allow-empty", "--cleanup=verbatim",
+                     "-m", "   " + "x" * 70 + "\n\nRefs: #27\n")
+        result = self.check_range(base, "HEAD")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Subject exceeds 72", result.stderr)
+
 
 class ValidatorTests(unittest.TestCase):
     def test_explicit_no_issue_marker_is_rejected(self):

@@ -16,7 +16,7 @@ VALIDATOR = (
 def git(*args: str) -> str:
     return subprocess.check_output(
         ["git", *args], text=True, encoding="utf-8", errors="strict",
-    ).strip()
+    )
 
 
 def main() -> int:
@@ -25,11 +25,11 @@ def main() -> int:
     parser.add_argument("head", help="Included head commit")
     args = parser.parse_args()
     try:
-        head = git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}")
+        head = git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}").strip()
         if args.base == "0" * 40:
             revision = head
         else:
-            base = git("rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}")
+            base = git("rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}").strip()
             revision = f"{base}..{head}"
         commits = git("rev-list", "--reverse", revision).splitlines()
         failed = False
