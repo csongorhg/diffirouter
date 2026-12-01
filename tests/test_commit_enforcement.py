@@ -30,7 +30,8 @@ class GitSandbox(unittest.TestCase):
             GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
             GIT_AUTHOR_NAME="Test Developer", GIT_AUTHOR_EMAIL="test@example.com",
             GIT_COMMITTER_NAME="Test Developer", GIT_COMMITTER_EMAIL="test@example.com",
-            PRE_COMMIT_HOME=str(ROOT / ".scratch/pre-commit-tests"),
+            PRE_COMMIT_HOME=(os.environ.get("PRE_COMMIT_HOME")
+                             or str(ROOT / ".scratch/pre-commit-tests")),
         )
         # Control only the external GitHub HTTP boundary, including in child
         # processes. Production tooling has no test-only API endpoint or bypass.

@@ -45,6 +45,28 @@ as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-comm
 
 ## Verification
 
+After installing `requirements-dev.txt`, run all existing tooling checks with:
+
+```text
+python scripts/check.py
+```
+
+This command validates the pre-commit configuration, runs the tooling tests,
+and checks working-tree and staged Git diffs for whitespace errors. It stops at
+the first failure and returns that check's exit code. It uses the active Python
+interpreter, sets UTF-8 for Python child processes, and runs from the repository
+root even when invoked by an absolute path from another directory. Paths with
+spaces work; quote the script path when necessary. Use `python3` instead of
+`python` on systems with that interpreter name.
+
+The command automatically creates an ignored `.scratch/pre-commit` cache inside
+the repository. No environment setup is needed. An explicit nonempty
+`PRE_COMMIT_HOME` is respected; relative cache paths are resolved from the
+repository root. An unusable cache fails with a diagnostic. The command does
+not install dependencies, install hooks, or change Git configuration. The first
+hook test may download pre-commit environment build dependencies, so package
+access can still be required. The same command runs in Windows and Linux CI.
+
 An ordinary `python -m pre_commit run` does not run a `commit-msg` hook. To check
 a prepared message explicitly:
 
@@ -57,10 +79,10 @@ running the tooling tests. It checks the introduced range rather than old
 commits. A successful CI job reports validation; making that check mandatory
 for merging requires repository branch protection/ruleset configuration.
 
-Run the same checks locally with:
+Live commit-range validation remains a separate command requiring explicit
+revisions and GitHub access:
 
 ```text
-python -m unittest discover -s tests -v
 python scripts/check_commit_range.py BASE_SHA HEAD_SHA
 ```
 
