@@ -1,0 +1,4 @@
+# The published hashes and patch bytes depend on these line endings.
+fixture/** text eol=lf
+litellm.yaml text eol=lf
+evidence/*/candidate.patch text eol=lf
