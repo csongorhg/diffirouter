@@ -6,14 +6,30 @@ For [#8](https://github.com/csongorhg/diffirouter/issues/8), using the approved
 decision on the final submission language.
 
 Open `index.html` directly in a modern browser. No installation, model server,
-network, build, or backend is needed. Alternatively, from the repository root:
+network, build, or backend is needed. For a checked HTTP preview, run from the
+repository root with Python 3.11+:
 
 ```text
-python -m http.server 8765 --bind 127.0.0.1
+python scripts/preview.py
 ```
 
-Open `http://127.0.0.1:8765/frontend/`. Stop with Ctrl+C. The static viewer is not
-an execution workspace; Docker/model configuration remains the pilot's concern.
+Wait for `Ready:` before opening the printed URL in a browser on the same
+computer. The helper fetches the actual HTML, JavaScript and CSS over loopback
+and compares their bytes before announcing readiness. It ignores proxy settings
+for those checks. It serves only the presentation files, screenshots and linked
+evidence inventory, with caching disabled. Repository internals, development
+dependencies, working files and directory listings are unavailable.
+
+Press Enter or Ctrl+C in the terminal to stop. If port 8765 is occupied, use
+`python scripts/preview.py --port 0` to choose a free port; use the resulting URL
+rather than assuming 8765. Startup/readiness failures return a nonzero exit code
+and print the direct-file fallback. The helper does not open a browser.
+
+HTTP readiness confirms service from the command's environment, not connectivity
+from another computer, remote browser, or sandbox. If that browser times out,
+record the limitation and open `frontend/index.html` directly in a local browser.
+No firewall or proxy change is required for the fallback. The static viewer is
+not an execution workspace; Docker/model configuration remains the pilot's concern.
 
 ## Presenter route
 
@@ -68,6 +84,32 @@ original source; it does not turn the old result into evidence for the new task.
 
 ## Verification
 
+### Repeatable browser procedure
+
+Start the checked preview above, or explicitly record direct-file fallback.
+Reset the illustrative sample before each inspection. Use the same artifact
+for all views so screenshots can be compared.
+
+| View | Procedure | Pass criteria |
+| --- | --- | --- |
+| Desktop | At 1280 × 800 CSS pixels or larger, follow Ticket, Proposed plan, Results, Back and Reset. Scroll through each view. | Text and controls are readable; sections and provenance labels are intact; no horizontal clipping; unavailable controls stay disabled. |
+| Narrow | In browser responsive mode, set 390 × 844 CSS pixels at 100% zoom. Visit and scroll all three sections. Tab through available controls. | Toolbar wraps, assessment cards stack, metrics fit, inputs stay within the page; focus is visible and controls remain reachable without horizontal scrolling. |
+| Print | Select Print presentation; choose A4 portrait and default scale in preview. Inspect every page without sending it to a printer. | Ticket, proposed plan and results all appear regardless of the selected screen tab; no clipped text or blank-only pages; illustrative/proposed labels and unknown metrics remain legible. Exact page count is not a deliverable constraint for this walkthrough. |
+
+Also exercise the real file picker and downloaded JSON round-trip, input-edit
+warning, reset and one malformed import (the preceding artifact must remain).
+DOM tests below cover additional validation cases; they cannot establish layout
+or real-browser file interactions.
+
+Record the commit SHA, date, OS/browser version, HTTP URL or file fallback,
+viewport dimensions, print settings, artifact provenance, and pass/fail for each
+view in the issue/rehearsal record. Attach illustrative screenshots for desktop
+and narrow views, and print-preview evidence when possible. Mark any uninspected
+view **not verified** with the reason. Stop the helper when finished. Do not
+promote HTTP readiness or a passing DOM suite to a browser-verification claim.
+
+### Automated checks
+
 With Node.js 22+ and npm, run `npm ci --ignore-scripts` then `npm run check` in
 this directory. The lockfile fixes test dependencies. The check runs JavaScript
 syntax validation and Node tests against the shipped HTML/script in jsdom;
@@ -82,6 +124,15 @@ malformed JSON, invalid/negative metrics, and a saved report with zero spend and
 unknown tokens. Verify imported markup displays as text. Inspect desktop and
 narrow layouts and print preview. Repository tooling: `python scripts/check.py`.
 There is no TypeScript build/typecheck. This viewer verifies no model capability.
+
+The preview helper's CLI/HTTP tests are included in `python scripts/check.py`
+and the existing Linux/Windows CI jobs. For only those tests, run
+`python -m unittest discover -s tests -p test_preview.py -v` from the repository
+root. They start disposable loopback servers, verify ready page/assets and clean
+shutdown, deny unrelated files, and check occupied-port/missing-page fallback.
+The environment must permit loopback sockets.
+
+### Historical inspection
 
 Verified 2026-12-01: direct-file Edge walkthrough and local JSON picker import;
 desktop screenshot inspection; JavaScript syntax check; scripted DOM-boundary

@@ -45,6 +45,13 @@ as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-comm
 
 ## Verification
 
+For a checked local presentation preview, run `python scripts/preview.py` from
+the repository root. Open its URL only after `Ready:` appears; stop with Enter
+or Ctrl+C. See the [frontend verification procedure](frontend/README.md#repeatable-browser-procedure)
+for desktop, narrow and print-preview criteria, evidence recording, and the
+direct-file fallback. Preview CLI/HTTP tests run in the Python suite below and
+require loopback socket access.
+
 The offline frontend has a separate development-only check command. With Node.js
 22 or newer and npm installed, run from `frontend/`:
 
