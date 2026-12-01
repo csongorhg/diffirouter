@@ -52,6 +52,12 @@ loopback-published experiment. Check readiness with
 
 ## Verify and run
 
+The published fixture and configuration hashes use LF bytes. A fresh checkout
+applies the Git attributes automatically. An existing Windows checkout can
+retain CRLF bytes after an update. If `python scripts/check.py` reports a
+hash or patch mismatch after that update, run the check in a fresh checkout
+to confirm whether the mismatch came from retained line endings.
+
 The driver reserves 13 minutes of the session for starting containers,
 completing requests, and running verification. Each invocation writes to a
 new output directory.

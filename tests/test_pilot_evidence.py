@@ -20,9 +20,17 @@ def read_report(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def tracked_fixture_paths() -> list[Path]:
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--", FIXTURE.relative_to(ROOT).as_posix()],
+        cwd=ROOT, check=True, capture_output=True, encoding="utf-8",
+    )
+    return [ROOT / path for path in result.stdout.split("\0") if path]
+
+
 class PilotEvidenceTests(unittest.TestCase):
     def test_hashed_inputs_are_pinned_to_lf(self):
-        paths = sorted(path for path in FIXTURE.rglob("*") if path.is_file())
+        paths = tracked_fixture_paths()
         paths.append(PILOT / "litellm.yaml")
         paths.extend(EVIDENCE / run / "candidate.patch" for run in RUNS)
         for path in paths:
@@ -38,7 +46,7 @@ class PilotEvidenceTests(unittest.TestCase):
         validation = read_report(EVIDENCE / "fixture-validation.json")
         actual = {
             path.relative_to(FIXTURE).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in sorted(FIXTURE.rglob("*")) if path.is_file()
+            for path in tracked_fixture_paths()
         }
         self.assertEqual(actual, validation["fixture_sha256"])
 
