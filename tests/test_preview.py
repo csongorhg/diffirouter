@@ -64,7 +64,7 @@ class PreviewTests(unittest.TestCase):
         process = self.start_preview("--port", "0")
         url = self.ready_url(process)
         origin = url.removesuffix("frontend/")
-        for path in (".git/config", ".scratch/preview-issue.txt", "frontend/package.json",
+        for path in (".git/config", "working/private.txt", "frontend/package.json",
                      "frontend/node_modules/", "frontend/../app.js", "frontend/%2e%2e/app.js", ""):
             with self.assertRaises(urllib.error.HTTPError) as raised:
                 HTTP.open(origin + path, timeout=3)
