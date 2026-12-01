@@ -22,8 +22,10 @@ def test_keeps_case_and_whitespace_distinct():
 def test_result_is_fresh_and_input_unchanged():
     movements = [("A", 1), ("A", 2)]
     original = movements[:]
-    result = summarize(movements)
+    result = summarize(movements=movements)
+    second_result = summarize(movements=movements)
     assert result is not movements
+    assert result is not second_result
     assert movements == original
     result.clear()
-    assert summarize(movements) == [("A", 3)]
+    assert second_result == [("A", 3)]

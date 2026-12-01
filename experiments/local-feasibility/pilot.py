@@ -33,9 +33,21 @@ import socket
 assert os.geteuid() == 65534
 assert {name for _, name in socket.if_nameindex()} == {"lo"}
 assert not Path("/var/run/docker.sock").exists()
-assert Path("/sys/fs/cgroup/memory.max").read_text().strip() == "268435456"
-assert Path("/sys/fs/cgroup/pids.max").read_text().strip() == "32"
-assert Path("/sys/fs/cgroup/cpu.max").read_text().strip() == "100000 100000"
+assert sorted(path.name for path in Path("/workspace").iterdir()) == [
+    "inventory.py", "test_inventory.py",
+]
+cgroup = Path("/sys/fs/cgroup")
+if (cgroup / "cgroup.controllers").is_file():
+    limits = {"memory.max": "268435456", "pids.max": "32", "cpu.max": "100000 100000"}
+    version = 2
+else:
+    limits = {
+        "memory/memory.limit_in_bytes": "268435456", "pids/pids.max": "32",
+        "cpu/cpu.cfs_quota_us": "100000", "cpu/cpu.cfs_period_us": "100000",
+    }
+    version = 1
+for filename, expected in limits.items():
+    assert (cgroup / filename).read_text().strip() == expected, filename
 Path("/tmp/write-probe").touch()
 for target in ("/workspace/write-probe", "/write-probe"):
     try:
@@ -44,26 +56,36 @@ for target in ("/workspace/write-probe", "/write-probe"):
         assert error.errno == errno.EROFS, (target, error)
     else:
         raise AssertionError(f"Unexpected writable path: {target}")
-print("Verified non-root user, loopback-only network, cgroups, and read-only mounts")
+print(f"Verified non-root user, loopback-only network, cgroup v{version} limits, and read-only mounts")
 """
 RUN_PYTEST = """\
+import json
+from pathlib import Path
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 with open("/tmp/pytest.log", "w+b") as output:
     try:
         result = subprocess.run(
             [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+             "--junitxml=/tmp/pytest.xml",
              *sys.argv[1:]], stdout=output, stderr=subprocess.STDOUT, timeout=15
         )
         exit_code = result.returncode
     except subprocess.TimeoutExpired:
-        print("pytest timed out")
+        output.write(b"\\npytest timed out\\n")
         exit_code = 124
     output.seek(0, 2)
     output.seek(max(0, output.tell() - 8192))
-    print(output.read().decode("utf-8", errors="replace"), end="")
-sys.exit(exit_code)
+    log = output.read().decode("utf-8", errors="replace")
+
+counts = None
+xml_path = Path("/tmp/pytest.xml")
+if xml_path.is_file():
+    suite = ET.parse(xml_path).getroot().find("testsuite")
+    counts = {key: int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")}
+print(json.dumps({"exit_code": exit_code, "output": log.strip(), "counts": counts}))
 """
 
 
@@ -76,6 +98,7 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 
 def run_in_workspace(image: str, workspace: Path, code: str, *args: str) -> dict:
     name = f"diffirouter-pilot-{uuid4().hex[:12]}"
+    failure = None
     try:
         docker(
             "create", "--name", name, "--network", "none", "--read-only",
@@ -114,8 +137,27 @@ def run_in_workspace(image: str, workspace: Path, code: str, *args: str) -> dict
             "output": (result.stdout + result.stderr).strip(),
             "seconds": round(time.monotonic() - started, 3),
         }
+    except Exception as error:
+        failure = error
+        raise
     finally:
-        docker("rm", "-f", name, check=False)
+        try:
+            removed = docker("rm", "-f", name, check=False)
+            if removed.returncode and "No such container" not in removed.stderr:
+                raise RuntimeError(removed.stderr.strip())
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            detail = f"Could not remove Docker container {name}: {error}"
+            if failure is not None:
+                failure.add_note(detail)
+            else:
+                raise RuntimeError(detail) from error
+
+
+def pytest_in_workspace(image: str, workspace: Path, *tests: str) -> dict:
+    result = run_in_workspace(image, workspace, RUN_PYTEST, *tests)
+    if result["exit_code"] != 0:
+        raise RuntimeError(f"Pytest launcher failed: {result['output']}")
+    return {"seconds": result["seconds"], **json.loads(result["output"])}
 
 
 def call_local(port: int, path: str, payload: dict | None = None) -> dict:
@@ -157,15 +199,33 @@ def completion(port: int, model: str, prompt: str, calls: list[dict]) -> str:
 
 
 def verify_fixture(image: str, workspace: Path, report: dict) -> None:
-    report["starting_development"] = run_in_workspace(image, workspace, RUN_PYTEST, DEV_TEST)
+    report["starting_development"] = pytest_in_workspace(image, workspace, DEV_TEST)
     shutil.copyfile(FIXTURE / "verifier" / ACCEPTANCE, workspace / ACCEPTANCE)
-    report["starting_acceptance"] = run_in_workspace(image, workspace, RUN_PYTEST, ACCEPTANCE)
+    report["starting_acceptance"] = pytest_in_workspace(image, workspace, ACCEPTANCE)
     shutil.copyfile(FIXTURE / "verifier" / "reference.py", workspace / SOURCE)
-    report["reference"] = run_in_workspace(image, workspace, RUN_PYTEST, DEV_TEST, ACCEPTANCE)
-    exits = [report[key]["exit_code"] for key in
-             ("starting_development", "starting_acceptance", "reference")]
-    if exits != [0, 1, 0]:
-        raise RuntimeError(f"Expected development green, acceptance red, reference green: {exits}")
+    report["reference"] = pytest_in_workspace(image, workspace, DEV_TEST, ACCEPTANCE)
+    if not (
+        tests_match(report["starting_development"], 2)
+        and tests_match(report["starting_acceptance"], 4, failures=4)
+        and tests_match(report["reference"], 6)
+    ):
+        raise RuntimeError("Expected 2 starting Development passes, 4 Acceptance failures, and 6 reference passes")
+
+
+def tests_match(result: dict, tests: int, failures: int = 0) -> bool:
+    return result["exit_code"] == int(failures > 0) and result["counts"] == {
+        "tests": tests, "failures": failures, "errors": 0, "skipped": 0,
+    }
+
+
+def verify_matching_fixture(path: Path, report: dict) -> None:
+    validation = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        validation["outcome"] != "fixture_verified"
+        or validation["fixture_sha256"] != report["fixture_sha256"]
+        or validation["test_image"] != report["test_image"]
+    ):
+        raise RuntimeError("Requires a verified report for this fixture and test image")
 
 
 def solve(args: argparse.Namespace, image: str, workspace: Path, report: dict) -> None:
@@ -206,6 +266,14 @@ def solve(args: argparse.Namespace, image: str, workspace: Path, report: dict) -
     if provider_model not in installed:
         raise RuntimeError("The required local model weights are missing")
     report["model_details"] = installed[provider_model]
+    deployments = call_local(args.gateway_port, "/model/info")["data"]
+    expected_deployment = f"ollama_chat/{provider_model}"
+    if not any(
+        entry["model_name"] == model and entry["litellm_params"]["model"] == expected_deployment
+        for entry in deployments
+    ):
+        raise RuntimeError(f"LiteLLM is missing the expected deployment for {model}")
+    report["gateway_deployment"] = expected_deployment
 
     calls = report["calls"]
     gateway = args.gateway_port
@@ -240,18 +308,37 @@ def solve(args: argparse.Namespace, image: str, workspace: Path, report: dict) -
         fromfile=f"a/{SOURCE}", tofile=f"b/{SOURCE}",
     ))
     (args.output / "candidate.patch").write_text(patch, encoding="utf-8", newline="\n")
-    (workspace / SOURCE).write_text(candidate, encoding="utf-8", newline="\n")
-    report["candidate_development"] = run_in_workspace(image, workspace, RUN_PYTEST, DEV_TEST)
+    candidate_bytes = candidate.encode("utf-8")
+    (args.output / "candidate.py.txt").write_bytes(candidate_bytes)
+    report["candidate_sha256"] = hashlib.sha256(candidate_bytes).hexdigest()
+    report["outcome"] = "candidate_proposed"
+
+
+def verify_candidate(args: argparse.Namespace, image: str, workspace: Path, report: dict) -> None:
+    proposal = json.loads((args.proposal / "result.json").read_text(encoding="utf-8"))
+    candidate = (args.proposal / "candidate.py.txt").read_bytes()
+    report["candidate_sha256"] = hashlib.sha256(candidate).hexdigest()
+    if (
+        proposal["outcome"] != "candidate_proposed"
+        or proposal["fixture_sha256"] != report["fixture_sha256"]
+        or proposal["test_image"] != image
+        or proposal["candidate_sha256"] != report["candidate_sha256"]
+    ):
+        raise RuntimeError("Proposal must match the candidate, fixture and test image")
+    (workspace / SOURCE).write_bytes(candidate)
+    report["candidate_development"] = pytest_in_workspace(image, workspace, DEV_TEST)
     shutil.copyfile(FIXTURE / "verifier" / ACCEPTANCE, workspace / ACCEPTANCE)
-    report["candidate_acceptance"] = run_in_workspace(image, workspace, RUN_PYTEST, ACCEPTANCE)
-    report["outcome"] = "resolved" if all(
-        report[key]["exit_code"] == 0 for key in ("candidate_development", "candidate_acceptance")
+    (workspace / ACCEPTANCE).chmod(0o644)
+    report["candidate_acceptance"] = pytest_in_workspace(image, workspace, ACCEPTANCE)
+    report["outcome"] = "resolved" if (
+        tests_match(report["candidate_development"], 2)
+        and tests_match(report["candidate_acceptance"], 4)
     ) else "incomplete"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("validate", "solve"))
+    parser.add_argument("mode", choices=("validate", "solve", "verify"))
     parser.add_argument("--output", required=True, type=Path)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--model", choices=MODELS, help="Run one fixed candidate")
@@ -259,13 +346,19 @@ def main() -> int:
                            help="Use two fixed run reports for the one-file routing rule")
     parser.add_argument("--gateway-port", type=int, default=4000)
     parser.add_argument("--ollama-port", type=int, default=11434)
+    parser.add_argument("--validation", type=Path, help="Matched fixture-validation result.json")
+    parser.add_argument("--proposal", type=Path, help="Directory holding a reviewed solve proposal")
     parser.add_argument("--deadline", type=datetime.fromisoformat, help="Timebox end, with UTC offset")
     args = parser.parse_args()
-    if args.mode == "solve":
+    if args.mode != "validate":
         if args.deadline is None or args.deadline.utcoffset() is None:
-            parser.error("solve requires --deadline with a UTC offset")
-        if args.model is None and args.fixed_runs is None:
-            parser.error("solve requires either --model or --fixed-runs")
+            parser.error("solve and verify require --deadline with a UTC offset")
+        if args.validation is None:
+            parser.error("solve and verify require --validation")
+    if args.mode == "solve" and args.model is None and args.fixed_runs is None:
+        parser.error("solve requires either --model or --fixed-runs")
+    if args.mode == "verify" and args.proposal is None:
+        parser.error("verify requires --proposal after candidate review")
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
@@ -284,20 +377,32 @@ def main() -> int:
     try:
         image = docker("image", "inspect", "--format", "{{.Id}}", TEST_IMAGE).stdout.strip()
         report["test_image"] = image
+        if args.mode != "validate":
+            verify_matching_fixture(args.validation, report)
+            if (args.deadline - datetime.now(timezone.utc)).total_seconds() < 780:
+                raise RuntimeError("Insufficient time before the experiment deadline")
         with tempfile.TemporaryDirectory(dir=args.output, prefix="workspace-") as directory:
             workspace = Path(directory)
-            shutil.copyfile(FIXTURE / "start" / SOURCE, workspace / SOURCE)
-            shutil.copyfile(FIXTURE / "start" / DEV_TEST, workspace / DEV_TEST)
+            workspace.chmod(0o755)
+            for name in (SOURCE, DEV_TEST):
+                shutil.copyfile(FIXTURE / "start" / name, workspace / name)
+                (workspace / name).chmod(0o644)
             report["isolation"] = run_in_workspace(image, workspace, VERIFY_ISOLATION)
             if report["isolation"]["exit_code"] != 0:
                 raise RuntimeError("Docker isolation preflight failed")
             if args.mode == "validate":
                 verify_fixture(image, workspace, report)
                 report["outcome"] = "fixture_verified"
-            else:
+            elif args.mode == "solve":
+                report["gateway_url"] = f"http://127.0.0.1:{args.gateway_port}"
+                report["ollama_url"] = f"http://127.0.0.1:{args.ollama_port}"
                 solve(args, image, workspace, report)
+            else:
+                verify_candidate(args, image, workspace, report)
     except (OSError, RuntimeError, subprocess.SubprocessError, ValueError, KeyError) as error:
         report["error"] = str(error)
+        if getattr(error, "__notes__", None):
+            report["error_details"] = error.__notes__
         if isinstance(error, subprocess.CalledProcessError):
             report["docker_stderr"] = error.stderr
     finally:
@@ -305,7 +410,7 @@ def main() -> int:
         result_path = args.output / "result.json"
         result_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"{report['outcome']}: {result_path}")
-    return 0 if report["outcome"] in ("resolved", "fixture_verified") else 1
+    return 0 if report["outcome"] in ("resolved", "fixture_verified", "candidate_proposed") else 1
 
 
 if __name__ == "__main__":

@@ -1,0 +1,45 @@
+{
+  "mode": "verify",
+  "started_at": "2026-12-01T20:59:21.967765+00:00",
+  "deadline": "2026-12-01T23:11:28+00:00",
+  "api_spend_usd": 0,
+  "calls": [],
+  "outcome": "incomplete",
+  "fixture_sha256": {
+    "start/inventory.py": "c33241665ae785a9e733797be7562f0b7e9c2df41c0e1468c63b1881e39c5d98",
+    "start/test_inventory.py": "1501865d111aa0af3a230e70f2497bbeddfcbd9c69aaf36dadcccbd19bd55c13",
+    "task.md": "0903554142b52ad88fb7be83da52de41eaec4ba3dfd5e2b992e409d8aa56c9b9",
+    "verifier/reference.py": "615cf93bb9debeb30214cbe52080ea132c07619ca03c8038217a415a7275296b",
+    "verifier/test_acceptance.py": "00d014350346adcbbb69b015c944ef903d364bfb5a4fc0cfc01d9e321f91d791"
+  },
+  "test_image": "sha256:7e770fe8432b1700121177d6bf55f2b19313ba54ba6a7bf03025f9ba14f312f4",
+  "isolation": {
+    "exit_code": 0,
+    "output": "Verified non-root user, loopback-only network, cgroup v1 limits, and read-only mounts",
+    "seconds": 0.368
+  },
+  "candidate_sha256": "55265261ecda569044b5ffa54b61a5de7a354a250fccfe4235967ec179c7d2e8",
+  "candidate_development": {
+    "seconds": 0.711,
+    "exit_code": 0,
+    "output": "..                                                                       [100%]\n2 passed in 0.03s",
+    "counts": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "candidate_acceptance": {
+    "seconds": 0.635,
+    "exit_code": 1,
+    "output": "F.F.                                                                     [100%]\n=================================== FAILURES ===================================\n_____ test_groups_movements_and_keeps_first_appearance_after_interim_zero ______\n\n    def test_groups_movements_and_keeps_first_appearance_after_interim_zero():\n        movements = [(\"Z\", 5), (\"A\", 3), (\"Z\", -5), (\"B\", 2), (\"Z\", 4)]\n>       assert summarize(movements) == [(\"Z\", 4), (\"A\", 3), (\"B\", 2)]\nE       AssertionError: assert [('A', 3), ('B', 2), ('Z', 4)] == [('Z', 4), ('A', 3), ('B', 2)]\nE         \nE         At index 0 diff: ('A', 3) != ('Z', 4)\nE         Use -v to get more diff\n\ntest_acceptance.py:6: AssertionError\n___________________ test_keeps_case_and_whitespace_distinct ____________________\n\n    def test_keeps_case_and_whitespace_distinct():\n>       assert summarize([(\"ax\", 1), (\"AX\", 2), (\"ax \", 3), (\"ax\", 4)]) == [\n            (\"ax\", 5),\n            (\"AX\", 2),\n            (\"ax \", 3),\n        ]\nE       AssertionError: assert [('AX', 2), (...), ('ax ', 3)] == [('ax', 5), (...), ('ax ', 3)]\nE         \nE         At index 0 diff: ('AX', 2) != ('ax', 5)\nE         Use -v to get more diff\n\ntest_acceptance.py:15: AssertionError\n=========================== short test summary info ============================\nFAILED test_acceptance.py::test_groups_movements_and_keeps_first_appearance_after_interim_zero\nFAILED test_acceptance.py::test_keeps_case_and_whitespace_distinct - Assertio...\n2 failed, 2 passed in 0.07s",
+    "counts": {
+      "tests": 4,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "seconds": 2.828
+}

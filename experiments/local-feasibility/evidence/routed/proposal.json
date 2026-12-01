@@ -1,0 +1,101 @@
+{
+  "mode": "solve",
+  "started_at": "2026-12-01T20:58:47.737750+00:00",
+  "deadline": "2026-12-01T23:11:28+00:00",
+  "api_spend_usd": 0,
+  "calls": [
+    {
+      "model": "coder-3b",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 36,
+        "total_tokens": 38
+      },
+      "reported_model": "coder-3b",
+      "finish_reason": "stop",
+      "response": "READY",
+      "seconds": 4.687
+    },
+    {
+      "model": "coder-3b",
+      "usage": {
+        "completion_tokens": 162,
+        "prompt_tokens": 259,
+        "total_tokens": 421
+      },
+      "reported_model": "coder-3b",
+      "finish_reason": "stop",
+      "response": "```python\nfrom typing import *\nfrom collections import *\n\ndef summarize(movements: list[tuple[str, int]]) -> list[tuple[str, int]]:\n    \"\"\"Return one row per movement, in input order.\"\"\"\n    net_quantities = defaultdict(int)\n    for sku, quantity in movements:\n        net_quantities[sku] += quantity\n\n    # Filter out SKUs with zero net quantity\n    filtered_net_quantities = {sku: net for sku, net in net_quantities.items() if net != 0}\n\n    # Sort by the first appearance of each SKU\n    sorted_skus = sorted(filtered_net_quantities.keys())\n\n    # Create the result list\n    result = [(sku, net_quantities[sku]) for sku in sorted_skus]\n\n    return result\n```",
+      "seconds": 1.73
+    }
+  ],
+  "outcome": "candidate_proposed",
+  "fixture_sha256": {
+    "start/inventory.py": "c33241665ae785a9e733797be7562f0b7e9c2df41c0e1468c63b1881e39c5d98",
+    "start/test_inventory.py": "1501865d111aa0af3a230e70f2497bbeddfcbd9c69aaf36dadcccbd19bd55c13",
+    "task.md": "0903554142b52ad88fb7be83da52de41eaec4ba3dfd5e2b992e409d8aa56c9b9",
+    "verifier/reference.py": "615cf93bb9debeb30214cbe52080ea132c07619ca03c8038217a415a7275296b",
+    "verifier/test_acceptance.py": "00d014350346adcbbb69b015c944ef903d364bfb5a4fc0cfc01d9e321f91d791"
+  },
+  "test_image": "sha256:7e770fe8432b1700121177d6bf55f2b19313ba54ba6a7bf03025f9ba14f312f4",
+  "isolation": {
+    "exit_code": 0,
+    "output": "Verified non-root user, loopback-only network, cgroup v1 limits, and read-only mounts",
+    "seconds": 0.353
+  },
+  "gateway_url": "http://127.0.0.1:4000",
+  "ollama_url": "http://127.0.0.1:11435",
+  "ollama_version": "0.40.19",
+  "selection": "rule",
+  "selection_reason": "one source file and both candidates eligible; choose 3B",
+  "selected_model": "coder-3b",
+  "model_details": {
+    "name": "qwen2.5-coder:3b",
+    "model": "qwen2.5-coder:3b",
+    "modified_at": "2026-12-01T21:46:19.4814893+01:00",
+    "size": 1929912626,
+    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameter_size": "3.1B",
+      "quantization_level": "Q4_K_M",
+      "context_length": 32768,
+      "embedding_length": 2048,
+      "runner": "ggml"
+    },
+    "capabilities": [
+      "completion",
+      "tools",
+      "insert"
+    ]
+  },
+  "gateway_deployment": "ollama_chat/qwen2.5-coder:3b",
+  "loaded_model": {
+    "name": "qwen2.5-coder:3b",
+    "model": "qwen2.5-coder:3b",
+    "size": 2163568803,
+    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameter_size": "3.1B",
+      "quantization_level": "Q4_K_M"
+    },
+    "expires_at": "2026-12-01T22:03:53.4527442+01:00",
+    "size_vram": 2163568803,
+    "context_length": 4096,
+    "runner": "llamacpp"
+  },
+  "prompt": "# Summarize inventory movements\n\nUpdate `summarize(movements)` in `inventory.py` to return the net quantity per\nSKU. Sum signed quantities for each SKU and omit SKUs whose net quantity is\nzero. Preserve negative net quantities. Order the remaining rows by when the\nSKU first appeared, even if its running quantity was zero along the way.\nTreat SKUs as exact, case-sensitive strings. Leave the input list unchanged and\nreturn a fresh list. Keep the existing function signature.\n\nReturn the full replacement for inventory.py only. Use Python source and no explanation.\n\nCurrent inventory.py:\n```python\ndef summarize(movements: list[tuple[str, int]]) -> list[tuple[str, int]]:\n    \"\"\"Return one row per movement, in input order.\"\"\"\n    return list(movements)\n```\n\nVisible test_inventory.py:\n```python\nfrom inventory import summarize\n\n\ndef test_empty_inventory_has_no_rows():\n    assert summarize([]) == []\n\n\ndef test_single_movement_preserves_sku_and_quantity():\n    assert summarize([(\"Ax-1\", 4)]) == [(\"Ax-1\", 4)]\n```\n",
+  "candidate_sha256": "55265261ecda569044b5ffa54b61a5de7a354a250fccfe4235967ec179c7d2e8",
+  "seconds": 7.485
+}

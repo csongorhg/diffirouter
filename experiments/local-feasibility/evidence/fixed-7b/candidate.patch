@@ -1,0 +1,21 @@
+--- a/inventory.py
++++ b/inventory.py
+@@ -1,3 +1,16 @@
+-def summarize(movements: list[tuple[str, int]]) -> list[tuple[str, int]]:
++from collections import defaultdict
++from typing import List, Tuple
++
++def summarize(movements: List[Tuple[str, int]]) -> List[Tuple[str, int]]:
+     """Return one row per movement, in input order."""
+-    return list(movements)
++    net_quantities = defaultdict(int)
++    first_seen = {}
++
++    for sku, quantity in movements:
++        net_quantities[sku] += quantity
++        if sku not in first_seen:
++            first_seen[sku] = True
++
++    result = [(sku, net_quantities[sku]) for sku in first_seen if net_quantities[sku] != 0]
++    result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))
++    return result

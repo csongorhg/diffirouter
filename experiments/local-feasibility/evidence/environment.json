@@ -1,0 +1,58 @@
+{
+  "date_local": "2026-12-01",
+  "time_zone": "Europe/Budapest",
+  "session_started_at": "2026-12-01T20:41:28Z",
+  "session_deadline": "2026-12-01T23:11:28Z",
+  "session_ended_at": "2026-12-01T20:59:51.8713197Z",
+  "host": {
+    "os": "Windows 11 Home 10.0.26300",
+    "architecture": "amd64",
+    "ram_bytes": 17110958080,
+    "gpu": "NVIDIA GeForce RTX 2080 SUPER",
+    "nvidia_driver": "617.42",
+    "vram_mib": 8192
+  },
+  "docker": {
+    "desktop": "4.101.0",
+    "engine": "29.10.1",
+    "backend": "WSL 2",
+    "engine_architecture": "linux/amd64",
+    "cgroup_version": 1,
+    "python_base": "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+    "test_image_id": "sha256:7e770fe8432b1700121177d6bf55f2b19313ba54ba6a7bf03025f9ba14f312f4",
+    "pytest": "9.0.2",
+    "test_workspace": {
+      "network": "none",
+      "user": "65534:65534",
+      "read_only_root": true,
+      "only_bind_mount": "disposable fixture at /workspace, read-only",
+      "tmpfs_mib": 16,
+      "cpu_limit": 1,
+      "memory_limit_mib": 256,
+      "pids_limit": 32,
+      "pytest_timeout_seconds": 15
+    }
+  },
+  "litellm": {
+    "version": "1.111.1",
+    "image": "ghcr.io/berriai/litellm@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c",
+    "listen": "http://127.0.0.1:4000",
+    "ollama_upstream": "http://host.docker.internal:11435",
+    "config_sha256": "dbe6a622b372a4e6d3155f051fb43d82a8d43ef615e00b4ad7d352ed9cc5fcda",
+    "local_development_keyless_mode": true,
+    "num_retries": 0,
+    "request_timeout_seconds": 120,
+    "max_output_tokens": 512,
+    "temperature": 0
+  },
+  "ollama": {
+    "version": "0.40.19",
+    "listen": "http://127.0.0.1:11435",
+    "cloud_disabled": true,
+    "context_length": 4096,
+    "parallel": 1,
+    "max_loaded_models": 1,
+    "api_keys_used": false,
+    "api_spend_usd": 0
+  }
+}

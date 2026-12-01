@@ -1,0 +1,45 @@
+{
+  "mode": "verify",
+  "started_at": "2026-12-01T20:58:46.632045+00:00",
+  "deadline": "2026-12-01T23:11:28+00:00",
+  "api_spend_usd": 0,
+  "calls": [],
+  "outcome": "incomplete",
+  "fixture_sha256": {
+    "start/inventory.py": "c33241665ae785a9e733797be7562f0b7e9c2df41c0e1468c63b1881e39c5d98",
+    "start/test_inventory.py": "1501865d111aa0af3a230e70f2497bbeddfcbd9c69aaf36dadcccbd19bd55c13",
+    "task.md": "0903554142b52ad88fb7be83da52de41eaec4ba3dfd5e2b992e409d8aa56c9b9",
+    "verifier/reference.py": "615cf93bb9debeb30214cbe52080ea132c07619ca03c8038217a415a7275296b",
+    "verifier/test_acceptance.py": "00d014350346adcbbb69b015c944ef903d364bfb5a4fc0cfc01d9e321f91d791"
+  },
+  "test_image": "sha256:7e770fe8432b1700121177d6bf55f2b19313ba54ba6a7bf03025f9ba14f312f4",
+  "isolation": {
+    "exit_code": 0,
+    "output": "Verified non-root user, loopback-only network, cgroup v1 limits, and read-only mounts",
+    "seconds": 0.427
+  },
+  "candidate_sha256": "19330e9c649c5d5f73bae98ef17cefad129bf315519aecfd34f8b6243bef044b",
+  "candidate_development": {
+    "seconds": 0.775,
+    "exit_code": 0,
+    "output": "..                                                                       [100%]\n2 passed in 0.03s",
+    "counts": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "candidate_acceptance": {
+    "seconds": 0.712,
+    "exit_code": 1,
+    "output": "FFFF                                                                     [100%]\n=================================== FAILURES ===================================\n_____ test_groups_movements_and_keeps_first_appearance_after_interim_zero ______\n\n    def test_groups_movements_and_keeps_first_appearance_after_interim_zero():\n        movements = [(\"Z\", 5), (\"A\", 3), (\"Z\", -5), (\"B\", 2), (\"Z\", 4)]\n>       assert summarize(movements) == [(\"Z\", 4), (\"A\", 3), (\"B\", 2)]\nE       AssertionError: assert [('A', 3), ('B', 2), ('Z', 4)] == [('Z', 4), ('A', 3), ('B', 2)]\nE         \nE         At index 0 diff: ('A', 3) != ('Z', 4)\nE         Use -v to get more diff\n\ntest_acceptance.py:6: AssertionError\n________________ test_omits_zero_nets_but_keeps_negative_totals ________________\n\n    def test_omits_zero_nets_but_keeps_negative_totals():\n        movements = [(\"Z\", 0), (\"A\", 2), (\"B\", -1), (\"A\", -2), (\"B\", -3)]\n>       assert summarize(movements) == [(\"B\", -4)]\n               ^^^^^^^^^^^^^^^^^^^^\n\ntest_acceptance.py:11: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ninventory.py:15: in summarize\n    result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nx = ('B', -4)\n\n>   result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: ('B', -4) is not in list\n\ninventory.py:15: ValueError\n___________________ test_keeps_case_and_whitespace_distinct ____________________\n\n    def test_keeps_case_and_whitespace_distinct():\n>       assert summarize([(\"ax\", 1), (\"AX\", 2), (\"ax \", 3), (\"ax\", 4)]) == [\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            (\"ax\", 5),\n            (\"AX\", 2),\n            (\"ax \", 3),\n        ]\n\ntest_acceptance.py:15: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ninventory.py:15: in summarize\n    result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nx = ('ax', 5)\n\n>   result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: ('ax', 5) is not in list\n\ninventory.py:15: ValueError\n___________________ test_result_is_fresh_and_input_unchanged ___________________\n\n    def test_result_is_fresh_and_input_unchanged():\n        movements = [(\"A\", 1), (\"A\", 2)]\n        original = movements[:]\n>       result = summarize(movements=movements)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntest_acceptance.py:25: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ninventory.py:15: in summarize\n    result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nx = ('A', 3)\n\n>   result.sort(key=lambda x: movements.index((x[0], net_quantities[x[0]])))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: ('A', 3) is not in list\n\ninventory.py:15: ValueError\n=========================== short test summary info ============================\nFAILED test_acceptance.py::test_groups_movements_and_keeps_first_appearance_after_interim_zero\nFAILED test_acceptance.py::test_omits_zero_nets_but_keeps_negative_totals - V...\nFAILED test_acceptance.py::test_keeps_case_and_whitespace_distinct - ValueErr...\nFAILED test_acceptance.py::test_result_is_fresh_and_input_unchanged - ValueEr...\n4 failed in 0.09s",
+    "counts": {
+      "tests": 4,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "seconds": 3.438
+}
