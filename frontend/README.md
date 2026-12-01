@@ -73,3 +73,11 @@ malformed JSON, invalid/negative metrics, and a saved report with zero spend and
 unknown tokens. Verify imported markup displays as text. Inspect desktop and
 narrow layouts and print preview. Repository tooling: `python scripts/check.py`.
 There is no TypeScript build/typecheck. This viewer verifies no model capability.
+
+Verified 2026-12-01: direct-file Edge walkthrough and local JSON picker import;
+desktop screenshot inspection; JavaScript syntax check; scripted DOM-boundary
+checks for navigation, saved import, literal markup, zero/unknown metrics,
+invalid import retention, edits and reset. All 15 repository tooling tests passed.
+The scripted checks used a lightweight DOM substitute, not a second browser.
+Narrow-layout and print-preview inspection remain rehearsal checks. Loopback
+HTTP preview timed out in this environment; direct-file operation was verified.

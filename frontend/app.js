@@ -18,7 +18,7 @@ const sample = {
   source: 'Bundled illustrative scenario for issue #8; not an experiment.',
   evidence: ['No completed pilot evidence is supplied by this sample.']
 };
-let artifact = structuredClone(sample), step = 0;
+let artifact = structuredClone(sample), step = 0, edited = false;
 const $ = id => document.getElementById(id);
 function showStep(value) {
   step = value;
@@ -32,6 +32,7 @@ function showStep(value) {
 }
 function text(id, value) { $(id).textContent = value; }
 function render() {
+  edited = false;
   text('provenance', artifact.kind === 'illustrative' ? 'ILLUSTRATIVE SAMPLE · No model calls or measured results.' : 'SAVED ARTIFACT · Reporter-supplied data, not independently authenticated by this viewer.');
   $('request').value = artifact.ticket; $('repository').value = artifact.repository;
   ['clarity', 'difficulty', 'selection', 'summary', 'verification', 'change', 'source'].forEach(id => text(id, artifact[id]));
@@ -70,12 +71,13 @@ $('sample').onclick = () => { artifact = structuredClone(sample); text('error', 
 $('print').onclick = () => window.print();
 for (const [id, key] of [['request','ticket'], ['repository','repository']]) $(id).oninput = () => {
   artifact[key] = $(id).value;
+  edited = true;
   text('provenance', 'EDITED PRESENTATION DRAFT · Plan and results still describe the original artifact, not these edits.');
 };
 $('export').onclick = () => {
   // Edited inputs cannot silently retain the saved artifact's evidence status.
   const draft = structuredClone(artifact);
-  if ($('provenance').textContent.startsWith('EDITED')) { draft.kind = 'illustrative'; draft.source = `Edited presentation draft. Original source: ${artifact.source}`; }
+  if (edited) { draft.kind = 'illustrative'; draft.source = `Edited presentation draft. Original source: ${artifact.source}`; }
   const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], {type:'application/json'}));
   const a = document.createElement('a'); a.href = url; a.download = 'diffirouter-walkthrough.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
