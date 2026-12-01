@@ -59,8 +59,9 @@ root even when invoked by an absolute path from another directory. Paths with
 spaces work; quote the script path when necessary. Use `python3` instead of
 `python` on systems with that interpreter name.
 
-The command automatically creates an ignored `.scratch/pre-commit` cache inside
-the repository. No environment setup is needed. An explicit nonempty
+The command automatically creates a cache in this checkout's Git metadata
+directory, outside the tracked working tree. No environment setup is needed.
+Git resolves the location for normal clones and linked worktrees. An explicit nonempty
 `PRE_COMMIT_HOME` is respected; relative cache paths are resolved from the
 repository root. An unusable cache fails with a diagnostic. The command does
 not install dependencies, install hooks, or change Git configuration. The first

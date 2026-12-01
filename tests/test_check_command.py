@@ -74,7 +74,7 @@ class CheckCommandTests(unittest.TestCase):
             self.assertEqual(record["utf8"], "1")
             self.assertEqual(record["io"], "utf-8")
             cache = Path(record["cache"])
-            self.assertTrue(cache.is_relative_to(self.repo))
+            self.assertEqual(cache, self.repo / ".git/pre-commit-cache")
             self.assertTrue(cache.is_dir())
         self.assertIn("café", result.stdout)
 

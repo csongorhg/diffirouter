@@ -12,11 +12,18 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> int:
     env = os.environ.copy()
     env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-    cache = Path(env.get("PRE_COMMIT_HOME") or ROOT / ".scratch/pre-commit")
-    if not cache.is_absolute():
-        cache = ROOT / cache
-    env["PRE_COMMIT_HOME"] = str(cache)
     try:
+        if env.get("PRE_COMMIT_HOME"):
+            cache = Path(env["PRE_COMMIT_HOME"])
+            if not cache.is_absolute():
+                cache = ROOT / cache
+        else:
+            git_directory = subprocess.check_output(
+                ["git", "rev-parse", "--absolute-git-dir"],
+                cwd=ROOT, env=env, text=True, encoding="utf-8",
+            ).strip()
+            cache = Path(git_directory) / "pre-commit-cache"
+        env["PRE_COMMIT_HOME"] = str(cache)
         cache.mkdir(parents=True, exist_ok=True)
         checks = (
             ("Pre-commit configuration", [sys.executable, "-m", "pre_commit", "validate-config"]),
@@ -29,7 +36,7 @@ def main() -> int:
             result = subprocess.run(command, cwd=ROOT, env=env)
             if result.returncode:
                 return result.returncode
-    except OSError as error:
+    except (OSError, subprocess.CalledProcessError) as error:
         print(f"Cannot run checks: {error}", file=sys.stderr)
         return 1
     return 0
