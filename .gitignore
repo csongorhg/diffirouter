@@ -5,3 +5,6 @@
 
 # Local Markdown issues, specs, and agent working notes
 /.scratch/
+
+# Python tooling caches
+__pycache__/

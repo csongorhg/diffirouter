@@ -4,13 +4,13 @@
 Rules:
 - Subject line: <= 72 chars.
 - Body/footer lines: <= 80 chars.
-- Every message must either reference at least one issue or explicitly state
-  ``Refs: none``.
+- Every message must reference at least one real issue; ``Refs: none`` is invalid.
 - If a GitHub issue is referenced, verify it exists in this project.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -73,6 +73,9 @@ def issue_exists(slug: str, number: str) -> tuple[bool, str | None]:
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             if resp.status == 200:
+                issue = json.load(resp)
+                if "pull_request" in issue:
+                    return False, "is a pull request, not an issue"
                 return True, None
             return False, f"unexpected status {resp.status}"
     except urllib.error.HTTPError as e:
@@ -139,15 +142,13 @@ def main() -> int:
     refs = collect_refs(content)
     no_ref_stated = has_no_ref_marker(content)
 
-    if not refs and not no_ref_stated:
+    if not refs:
         errors.append(
-            "No issue reference found. Add one (e.g. 'Refs: #123')"
-            " or state 'Refs: none'."
+            "Every commit must reference a real issue (e.g. 'Refs: #123')."
         )
-    elif refs and no_ref_stated:
+    if no_ref_stated:
         errors.append(
-            "Conflicting markers: issue references were found"
-            " together with 'Refs: none'."
+            "Explicit no-issue markers such as 'Refs: none' are not allowed."
         )
 
     if refs:

@@ -1,0 +1,75 @@
+# Contributing
+
+## Install commit enforcement
+
+Use Python 3.11 or newer and Git. From the repository root, run:
+
+```text
+python -m pip install -r requirements-dev.txt
+python scripts/install_commit_hooks.py
+```
+
+The installer registers the existing pre-commit `commit-msg` hook and prepares
+its Python environment. Run it in every new clone, and again after moving the
+clone or replacing its Python interpreter. It is safe to repeat and preserves
+existing hooks through pre-commit's migration mechanism. It does not change Git
+configuration. On systems where Python is named `python3`, use that command in
+place of `python` above.
+
+The hook uses pre-commit's managed Python environment, so committing does not
+require a system command named `python3`. Installing dependencies/environments
+requires package-index access. Set `PRE_COMMIT_HOME` to a writable cache location
+if the default cache is unavailable.
+
+## Commit messages
+
+Use Conventional Commits, with a subject of at most 72 characters and body/footer
+lines of at most 80 characters. Every commit must reference a real GitHub issue
+in this repository, for example:
+
+```text
+chore(hooks): enable commit validation
+
+Refs: #27
+```
+
+`Refs: none`, missing issue references, and nonexistent issues are rejected.
+Issue existence is checked against GitHub at commit time, so network access is
+required. Public issues can be checked without authentication, subject to API
+rate limits. For private repositories or higher limits, provide `GH_TOKEN` or
+`GITHUB_TOKEN` with read access to repository issues. Keep tokens out of files,
+commit messages and logs. A failed lookup blocks the commit with a diagnostic.
+
+Agents also include a final `Signed-off-by:` trailer identifying their model,
+as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-commit/SKILL.md).
+
+## Verification
+
+An ordinary `python -m pre_commit run` does not run a `commit-msg` hook. To check
+a prepared message explicitly:
+
+```text
+python -m pre_commit run --hook-stage commit-msg --commit-msg-filename message.txt
+```
+
+CI checks commit messages on pull requests and pushes to `main`, as well as
+running the tooling tests. It checks the introduced range rather than old
+commits. A successful CI job reports validation; making that check mandatory
+for merging requires repository branch protection/ruleset configuration.
+
+Run the same checks locally with:
+
+```text
+python -m unittest discover -s tests -v
+python scripts/check_commit_range.py BASE_SHA HEAD_SHA
+```
+
+Replace the range arguments with the excluded base and included head revisions.
+All commits reachable from the head but not the base are checked, including
+merged commits. A missing base fails explicitly; fetch the required history
+before retrying. An all-zero 40-character base denotes a repository's initial
+push and checks all reachable commits. An empty range checks no messages.
+The tests use disposable Git repositories and controlled GitHub HTTP responses;
+they do not require API credentials. The first hook test may download build
+dependencies for pre-commit's Python environment. CI runs tests on Linux and
+Windows; GitHub issue validation uses a token with contents/issue read access.
