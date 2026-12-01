@@ -1,0 +1,13 @@
+model_list:
+  - model_name: coder-3b
+    litellm_params:
+      model: ollama_chat/qwen2.5-coder:3b
+      api_base: os.environ/OLLAMA_API_BASE
+  - model_name: coder-7b
+    litellm_params:
+      model: ollama_chat/qwen2.5-coder:7b
+      api_base: os.environ/OLLAMA_API_BASE
+
+router_settings:
+  num_retries: 0
+  timeout: 120
