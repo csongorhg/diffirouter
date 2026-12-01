@@ -29,25 +29,21 @@ before setup and reuse it for all subsequent runs.
 
 ```powershell
 $deadline = [DateTimeOffset]::UtcNow.AddMinutes(150).ToString('o')
-$env:OLLAMA_HOST = '127.0.0.1:11435'
-ollama pull qwen2.5-coder:3b
-docker build --tag diffirouter-feasibility-tests:9 experiments/local-feasibility/runner
-$config = (Resolve-Path experiments/local-feasibility/litellm.yaml).Path
-$gatewayImage = 'ghcr.io/berriai/litellm@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c'
-docker run --detach --name diffirouter-pilot-gateway --cap-drop ALL `
-  --security-opt no-new-privileges --publish 127.0.0.1:4000:4000 `
-  --env OLLAMA_API_BASE=http://host.docker.internal:11435 `
-  --env LITELLM_LOCAL_MODEL_COST_MAP=True --env LITELLM_TELEMETRY=False `
-  --env LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=true `
-  --mount "type=bind,source=$config,target=/config.yaml,readonly" `
-  $gatewayImage --config /config.yaml --port 4000
+python experiments/local-feasibility/pilot.py setup --ollama-port 11435
 ```
 
-The endpoint is configurable via `OLLAMA_API_BASE` on the gateway. Use a
-local Ollama server in cloud-disabled mode. The driver also queries that
-server over loopback using `--ollama-port`. LiteLLM uses two explicit local
-model aliases and zero retries. The gateway's keyless mode is for this
-loopback-published experiment. Check readiness with
+Setup gives the Docker engine eight seconds to respond. On failure it checks
+Docker Desktop status for up to two seconds and exits before model downloads,
+image pulls, or builds. If Docker Desktop reports running while the engine is
+unresponsive, check the active Docker context or restart Desktop before
+retrying.
+
+On success, setup asks the local Ollama server to download the 3B model, builds
+the pytest image, and starts the pinned LiteLLM gateway. Use the same
+`--ollama-port` for setup and solving so they reach the same cloud-disabled
+server. LiteLLM uses two explicit local model aliases and zero retries.
+The gateway's keyless mode is for this loopback-published experiment.
+Check readiness with
 `Invoke-RestMethod http://127.0.0.1:4000/health/liveliness` before solving.
 
 ## Verify and run
@@ -81,7 +77,8 @@ python experiments/local-feasibility/pilot.py verify --deadline $deadline `
   --validation $validation --proposal .scratch/pilot-3b --output .scratch/pilot-3b-checks
 ```
 
-If time permits, pull `qwen2.5-coder:7b` and repeat with `--model coder-7b` and
+If time permits, set `$env:OLLAMA_HOST = '127.0.0.1:11435'` and pull
+`qwen2.5-coder:7b` with Ollama. Repeat with `--model coder-7b` and
 `--output .scratch/pilot-7b`. To exercise whole-task selection, pass
 `--fixed-runs .scratch/pilot-3b/result.json .scratch/pilot-7b/result.json`
 in place of `--model` and use a third output directory. The rule selects

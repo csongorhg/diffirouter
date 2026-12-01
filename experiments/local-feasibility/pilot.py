@@ -5,18 +5,24 @@ from datetime import datetime, timezone
 import difflib
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 
-FIXTURE = Path(__file__).resolve().parent / "fixture"
+PILOT_DIR = Path(__file__).resolve().parent
+FIXTURE = PILOT_DIR / "fixture"
 TEST_IMAGE = "diffirouter-feasibility-tests:9"
+GATEWAY_IMAGE = (
+    "ghcr.io/berriai/litellm@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c"
+)
 MODELS = {"coder-3b": "qwen2.5-coder:3b", "coder-7b": "qwen2.5-coder:7b"}
 CONTEXT = 4096
 MAX_TOKENS = 512
@@ -87,6 +93,86 @@ if xml_path.is_file():
     counts = {key: int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")}
 print(json.dumps({"exit_code": exit_code, "output": log.strip(), "counts": counts}))
 """
+
+
+def docker_probe(*args: str, timeout: int) -> subprocess.CompletedProcess[str]:
+    # A Docker CLI plugin can retain inherited pipes after the CLI times out.
+    with (
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as stdout,
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as stderr,
+    ):
+        result = subprocess.run(
+            ["docker", *args], stdout=stdout, stderr=stderr, timeout=timeout,
+        )
+        stdout.seek(0)
+        stderr.seek(0)
+        return subprocess.CompletedProcess(
+            result.args, result.returncode, stdout.read().strip(), stderr.read().strip(),
+        )
+
+
+def docker_desktop_is_running() -> bool:
+    try:
+        probe = docker_probe("desktop", "status", "--format", "json", timeout=2)
+        status = json.loads(probe.stdout) if probe.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return False
+    return isinstance(status, dict) and status.get("Status") == "running"
+
+
+def check_docker_engine() -> None:
+    try:
+        probe = docker_probe("version", "--format", "{{.Server.Os}}", timeout=8)
+    except FileNotFoundError as error:
+        raise RuntimeError("Docker CLI was not found on PATH.") from error
+    except subprocess.TimeoutExpired:
+        detail = "The engine probe timed out after 8 seconds."
+    else:
+        if probe.returncode == 0 and probe.stdout == "linux":
+            return
+        if probe.returncode == 0 and probe.stdout == "windows":
+            raise RuntimeError("Docker is running Windows containers. Switch to Linux containers and retry.")
+        detail = probe.stderr or probe.stdout or "The engine probe returned no server information."
+
+    if docker_desktop_is_running():
+        message = "Docker Desktop reports running, but the Docker engine did not respond."
+        action = "Check the active Docker context or restart Docker Desktop, then retry."
+    else:
+        message = "The Docker engine did not respond."
+        action = "Start Docker Desktop or check the active Docker context, then retry."
+    raise RuntimeError(f"{message} {detail} {action}")
+
+
+def setup_pilot(ollama_port: int, gateway_port: int) -> int:
+    try:
+        check_docker_engine()
+        print("Docker Linux engine responded. Starting pilot setup.", flush=True)
+        subprocess.run(
+            ["ollama", "pull", MODELS["coder-3b"]],
+            env={**os.environ, "OLLAMA_HOST": f"127.0.0.1:{ollama_port}"},
+            check=True,
+        )
+        subprocess.run(
+            ["docker", "build", "--tag", TEST_IMAGE, str(PILOT_DIR / "runner")], check=True,
+        )
+        subprocess.run(
+            [
+                "docker", "run", "--detach", "--name", "diffirouter-pilot-gateway",
+                "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                "--publish", f"127.0.0.1:{gateway_port}:4000",
+                "--env", f"OLLAMA_API_BASE=http://host.docker.internal:{ollama_port}",
+                "--env", "LITELLM_LOCAL_MODEL_COST_MAP=True",
+                "--env", "LITELLM_TELEMETRY=False",
+                "--env", "LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=true",
+                "--mount", f"type=bind,source={PILOT_DIR / 'litellm.yaml'},target=/config.yaml,readonly",
+                GATEWAY_IMAGE, "--config", "/config.yaml", "--port", "4000",
+            ],
+            check=True,
+        )
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"Pilot setup stopped. {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -338,8 +424,8 @@ def verify_candidate(args: argparse.Namespace, image: str, workspace: Path, repo
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("validate", "solve", "verify"))
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("mode", choices=("setup", "validate", "solve", "verify"))
+    parser.add_argument("--output", type=Path, help="Required for validate, solve, and verify")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--model", choices=MODELS, help="Run one fixed candidate")
     selection.add_argument("--fixed-runs", nargs=2, type=Path, metavar="RESULT",
@@ -350,6 +436,10 @@ def main() -> int:
     parser.add_argument("--proposal", type=Path, help="Directory holding a reviewed solve proposal")
     parser.add_argument("--deadline", type=datetime.fromisoformat, help="Timebox end, with UTC offset")
     args = parser.parse_args()
+    if args.mode == "setup":
+        return setup_pilot(args.ollama_port, args.gateway_port)
+    if args.output is None:
+        parser.error(f"{args.mode} requires --output")
     if args.mode != "validate":
         if args.deadline is None or args.deadline.utcoffset() is None:
             parser.error("solve and verify require --deadline with a UTC offset")
