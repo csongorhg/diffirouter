@@ -43,6 +43,35 @@ commit messages and logs. A failed lookup blocks the commit with a diagnostic.
 Agents also include a final `Signed-off-by:` trailer identifying their model,
 as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-commit/SKILL.md).
 
+## Bounded GitHub issue reads
+
+Use the read-only snapshot helper for a ticket, parent specification, or
+prerequisite completion record. Run it once per issue with an explicit ignored
+directory inside the checkout. The helper uses the GitHub CLI's authentication.
+
+```powershell
+$snapshot = python scripts/fetch_issue.py 9 --output .scratch/issue-reads
+if ($LASTEXITCODE -ne 0) { throw 'Issue snapshot fetch failed' }
+Get-Content -LiteralPath (Join-Path $snapshot 'metadata.json') -Encoding utf8
+Get-Content -LiteralPath (Join-Path $snapshot 'body.md') -Encoding utf8 | Select-Object -First 80
+```
+
+The helper fetches metadata first, then the body and every comment page. It
+prints the new snapshot path after saving all three UTF-8 files. A failed
+fetch reports the failing stage on stderr and exits nonzero. Use the path
+returned by a successful invocation for the current read.
+
+Read bodies in contiguous batches of about 80 lines, using `-Skip 80`,
+`-Skip 160`, and so on. Split long lines or use smaller batches if the tool
+truncates the output. Read each comment's `body`, `user.login`, `created_at`,
+and `html_url` from the nested page arrays in `comments.json`. Read long
+comments in batches too. A successful response with zero comments across
+all pages establishes that the issue has no comments.
+
+Read each required source through its final line and follow completion
+artifacts at their recorded revision. Re-fetch metadata and changed sources
+before claiming work or recording completion. GitHub is authoritative.
+
 ## Verification
 
 For a checked local presentation preview, run `python scripts/preview.py` from
