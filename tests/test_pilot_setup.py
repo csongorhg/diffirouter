@@ -5,6 +5,9 @@ import importlib.util
 import io
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -85,3 +88,37 @@ class PilotSetupTests(unittest.TestCase):
         self.assertEqual([call.args[0][:2] for call in calls], [
             ["docker", "version"], ["docker", "desktop"],
         ])
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows waits for inherited pipe handles")
+    def test_desktop_probe_does_not_wait_for_inherited_output_handles(self):
+        run = subprocess.run
+        child = """\
+import sys, time
+from pathlib import Path
+marker = Path(sys.argv[1])
+marker.touch()
+end = time.monotonic() + 10
+while marker.exists() and time.monotonic() < end:
+    time.sleep(0.05)
+"""
+        plugin = """\
+import subprocess, sys, time
+subprocess.Popen([sys.executable, "-c", *sys.argv[1:]])
+time.sleep(10)
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "child-running"
+
+            def run_command(command, **kwargs):
+                if command[:2] == ["docker", "version"]:
+                    return subprocess.CompletedProcess(command, 1)
+                self.assertEqual(command[:3], ["docker", "desktop", "status"])
+                return run([sys.executable, "-c", plugin, child, str(marker)], **kwargs)
+
+            started = time.monotonic()
+            result, error, calls = self.run_setup(run_command)
+            self.assertLess(time.monotonic() - started, 6)
+            self.assertTrue(marker.exists(), "The plugin's child must hold inherited output handles")
+            self.assertNotEqual(result, 0)
+            self.assertIn("The Docker engine did not respond", error)
+            self.assertEqual(len(calls), 2)
