@@ -12,6 +12,7 @@ This is editable content for the December 6 proposal, not a working-system repor
 | [Architecture source](../architecture.drawio) | Two editable views; open in diagrams.net |
 | [Architecture rendering](../architecture.png) | Viewable overview of both proposed paths |
 | [Architecture notes](architecture.md) | Component boundaries, arrow semantics and reuse guidance |
+| [Offline frontend walkthrough](../../frontend/README.md) | Runnable #8 presentation, saved-artifact format and illustrative screenshots |
 
 Read the narrative and evidence together. Preserve claim IDs in speaker notes or
 authoring notes; cite the original primary sources in the final documents.

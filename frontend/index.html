@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffirouter · Workflow walkthrough</title>
+<link rel="stylesheet" href="style.css">
+<header><a class="brand" href="index.html">diffirouter<span> / workflow lab</span></a><span>December 6 proposal</span></header>
+<main>
+  <div class="eyebrow">CODING WORK, WITH AN EXPLAINABLE MODEL CHOICE</div>
+  <h1>A rough ticket.<br>A reviewable outcome.</h1>
+  <p class="intro">Explore the proposed developer experience. This offline presentation reads saved information; it does not run models or change repositories.</p>
+  <aside id="provenance" role="status"></aside>
+  <div class="toolbar"><button id="sample">Reset illustrative sample</button><label class="upload">Open saved JSON<input id="file" type="file" accept=".json,application/json"></label><button id="export">Download displayed artifact</button><button id="print">Print presentation</button></div>
+  <p id="error" role="alert"></p>
+  <nav aria-label="Walkthrough"><button data-step="0" aria-current="step">Ticket</button><button data-step="1">Proposed plan</button><button data-step="2">Results</button></nav>
+  <section id="ticket" class="panel">
+    <div class="section-label">INTAKE / ILLUSTRATE THE REQUEST</div><h2>Start with the developer’s words.</h2>
+    <label for="request">Ticket text</label><textarea id="request" rows="4"></textarea>
+    <label for="repository">Repository identity</label><input id="repository" type="text">
+    <p>Editing these fields changes the presentation draft only. It does not generate a plan or rerun the saved outcome.</p>
+    <div class="split"><article><h3>Requirement clarity</h3><p id="clarity"></p></article><article><h3>Implementation difficulty</h3><p id="difficulty"></p></article></div>
+    <h3>Disclosed assumptions</h3><ul id="assumptions"></ul>
+    <p class="note">Proposed defaults: risk-guided execution · patch/report delivery. Execution mode and Delivery option are independent. Neither is implemented here.</p>
+  </section>
+  <section id="plan" class="panel" hidden>
+    <div class="section-label">PROPOSED FINAL WORKFLOW / NO LIVE PLANNER</div><h2>Make the work assessable.</h2>
+    <p>Clear, simple work may bypass decomposition. Otherwise, a Planner proposes sequential Subtasks with dependencies and completion criteria.</p>
+    <div id="subtasks"></div>
+    <aside><strong>Initial prototype boundary</strong><p id="selection"></p><p>One selection for the whole Coding task; no model switching. The assignments above illustrate final-version intent, not execution evidence. Final escalation would require repeated progress evidence and finite budgets.</p></aside>
+    <button disabled>Approve plan — proposed control, unavailable</button>
+  </section>
+  <section id="results" class="panel" hidden>
+    <div class="section-label">RESULTS / CORRECTNESS BEFORE RESOURCES</div><h2 id="outcome"></h2><p id="summary"></p>
+    <div class="split"><article><h3>Independent verification</h3><p id="verification"></p></article><article><h3>Reviewable change or blocker</h3><p id="change"></p></article></div>
+    <div class="metrics" id="metrics"></div>
+    <p>Usage must include all attempts, assessment, planning, retries, failures and escalation when present. Missing usage stays unknown. Local $0 API spend is distinct from compute cost and does not establish savings.</p>
+    <h3>Evidence provenance</h3><p id="source"></p><p id="evidence"></p>
+    <button disabled>Execute Coding task — unavailable in this walkthrough</button>
+  </section>
+  <div class="footer-nav"><button id="back">Back</button><span id="position"></span><button id="next">Continue</button></div>
+  <footer>Built for <a href="https://github.com/csongorhg/diffirouter/issues/8">#8</a> · Claims follow <a href="../docs/submission/evidence.md">the submission evidence inventory</a> and <a href="https://github.com/csongorhg/diffirouter/issues/6">approved specification #6</a>. Live interaction is later scope (#21).</footer>
+</main>
+<script src="app.js"></script>
+</html>
