@@ -104,7 +104,7 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertNotIn("Ready:", result.stdout)
             self.assertIn("Preview unavailable:", result.stdout)
-            self.assertIn((Path(directory) / "frontend/index.html").as_uri(), result.stdout)
+            self.assertIn((Path(directory).resolve() / "frontend/index.html").as_uri(), result.stdout)
 
 
 if __name__ == "__main__":
