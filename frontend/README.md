@@ -68,6 +68,15 @@ original source; it does not turn the old result into evidence for the new task.
 
 ## Verification
 
+With Node.js 22+ and npm, run `npm ci --ignore-scripts` then `npm run check` in
+this directory. The lockfile fixes test dependencies. The check runs JavaScript
+syntax validation and Node tests against the shipped HTML/script in jsdom;
+CI runs the same command with Node 24 on Linux and Windows. It covers navigation,
+saved import/export, invalid-import retention, literal markup, zero/unknown
+metrics, reset, and edited-export provenance independent of warning copy.
+Only unsupported download navigation and File.text are adapted in the tests;
+these checks do not replace browser file-picker or visual inspection.
+
 Manually exercise reset, all navigation, input-edit warning, export/reimport,
 malformed JSON, invalid/negative metrics, and a saved report with zero spend and
 unknown tokens. Verify imported markup displays as text. Inspect desktop and
@@ -78,6 +87,7 @@ Verified 2026-12-01: direct-file Edge walkthrough and local JSON picker import;
 desktop screenshot inspection; JavaScript syntax check; scripted DOM-boundary
 checks for navigation, saved import, literal markup, zero/unknown metrics,
 invalid import retention, edits and reset. All 15 repository tooling tests passed.
-The scripted checks used a lightweight DOM substitute, not a second browser.
+The original scripted checks used a lightweight DOM substitute. The durable
+suite added in #29 uses jsdom with the real page instead.
 Narrow-layout and print-preview inspection remain rehearsal checks. Loopback
 HTTP preview timed out in this environment; direct-file operation was verified.

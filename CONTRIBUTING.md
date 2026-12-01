@@ -45,6 +45,22 @@ as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-comm
 
 ## Verification
 
+The offline frontend has a separate development-only check command. With Node.js
+22 or newer and npm installed, run from `frontend/`:
+
+```text
+npm ci --ignore-scripts
+npm run check
+```
+
+This syntax-checks `app.js` and tests the real HTML/script in jsdom using Node's
+test runner. CI runs it with Node 24 on Linux and Windows, alongside the Python
+tooling checks below. Tests cover navigation, saved-artifact import/export,
+validation failures, metrics and evidence provenance; they do not establish
+browser layout or model quality. For one test file, run
+`node --test tests/walkthrough.test.cjs` from `frontend/`. The page itself still
+opens directly without Node or dependencies.
+
 After installing `requirements-dev.txt`, run all existing tooling checks with:
 
 ```text

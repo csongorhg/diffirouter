@@ -8,3 +8,6 @@
 
 # Python tooling caches
 __pycache__/
+
+# Frontend development dependencies
+node_modules/

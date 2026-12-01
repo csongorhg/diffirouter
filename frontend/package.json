@@ -1,0 +1,9 @@
+{
+  "name": "diffirouter-walkthrough-checks",
+  "private": true,
+  "scripts": {
+    "check": "node --check app.js && node --test tests/*.test.cjs"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "jsdom": "26.1.0" }
+}
