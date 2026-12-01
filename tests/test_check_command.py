@@ -69,12 +69,12 @@ class CheckCommandTests(unittest.TestCase):
         records = self.records()
         self.assertEqual([record["tool"] for record in records], ["pre_commit", "unittest"])
         for record in records:
-            self.assertEqual(Path(record["cwd"]), self.repo)
-            self.assertEqual(Path(record["python"]), Path(sys.executable))
+            self.assertTrue(Path(record["cwd"]).samefile(self.repo))
+            self.assertTrue(Path(record["python"]).samefile(sys.executable))
             self.assertEqual(record["utf8"], "1")
             self.assertEqual(record["io"], "utf-8")
             cache = Path(record["cache"])
-            self.assertEqual(cache, self.repo / ".git/pre-commit-cache")
+            self.assertTrue(cache.samefile(self.repo / ".git/pre-commit-cache"))
             self.assertTrue(cache.is_dir())
         self.assertIn("café", result.stdout)
 
@@ -84,7 +84,7 @@ class CheckCommandTests(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(cache.is_dir())
-        self.assertTrue(all(Path(record["cache"]) == cache for record in self.records()))
+        self.assertTrue(all(Path(record["cache"]).samefile(cache) for record in self.records()))
 
     def test_stops_at_first_failing_tool_and_returns_its_exit_code(self):
         for tool, code, expected in (
