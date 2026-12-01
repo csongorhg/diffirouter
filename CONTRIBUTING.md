@@ -48,6 +48,7 @@ as described in [.opencode/skills/git-commit/SKILL.md](.opencode/skills/git-comm
 Use the read-only snapshot helper for a ticket, parent specification, or
 prerequisite completion record. Run it once per issue with an explicit ignored
 directory inside the checkout. The helper uses the GitHub CLI's authentication.
+This example uses PowerShell 7 with its default UTF-8 output encoding.
 
 ```powershell
 $snapshot = python scripts/fetch_issue.py 9 --output .scratch/issue-reads
@@ -56,10 +57,10 @@ Get-Content -LiteralPath (Join-Path $snapshot 'metadata.json') -Encoding utf8
 Get-Content -LiteralPath (Join-Path $snapshot 'body.md') -Encoding utf8 | Select-Object -First 80
 ```
 
-The helper fetches metadata first, then the body and every comment page. It
-prints the new snapshot path after saving all three UTF-8 files. A failed
-fetch reports the failing stage on stderr and exits nonzero. Use the path
-returned by a successful invocation for the current read.
+The helper fetches metadata first, then the body and every comment page. The
+three files and the path printed on success use UTF-8. A failed fetch reports
+the failing stage on stderr and exits nonzero. Use the path returned by a
+successful invocation for the current read.
 
 Read bodies in contiguous batches of about 80 lines, using `-Skip 80`,
 `-Skip 160`, and so on. Split long lines or use smaller batches if the tool

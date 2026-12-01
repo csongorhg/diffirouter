@@ -1,10 +1,11 @@
 """Exercise the issue snapshot command with local Git and simulated gh responses."""
 
 from contextlib import redirect_stderr, redirect_stdout
-import importlib.util
 import io
 import json
 from pathlib import Path
+import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -22,15 +23,16 @@ class FetchIssueTests(unittest.TestCase):
         self.root = Path(directory.name).resolve()
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, capture_output=True)
         (self.root / ".gitignore").write_text("/.scratch/\n", encoding="utf-8")
-        spec = importlib.util.spec_from_file_location("fetch_issue", SCRIPT)
-        assert spec is not None and spec.loader is not None
-        self.script = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.script)
+        self.script = self.root / "scripts" / SCRIPT.name
+        self.script.parent.mkdir()
+        shutil.copyfile(SCRIPT, self.script)
 
     def fetch(self, responses, output=".scratch/issue reads"):
         real_run = subprocess.run
         commands = []
-        stdout, stderr = io.StringIO(), io.StringIO()
+        stdout_bytes = io.BytesIO()
+        stdout = io.TextIOWrapper(stdout_bytes, encoding="cp1252")
+        stderr = io.StringIO()
         responses = iter(responses)
 
         def run_command(command, **kwargs):
@@ -42,13 +44,16 @@ class FetchIssueTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, code, result, error)
 
         with (
-            patch.object(self.script, "ROOT", self.root),
+            patch("sys.argv", [str(self.script), "9", "--output", str(output)]),
             patch("subprocess.run", side_effect=run_command),
             redirect_stdout(stdout),
             redirect_stderr(stderr),
         ):
-            result = self.script.main(["9", "--output", str(output)])
-        return result, stdout.getvalue().strip(), stderr.getvalue(), commands
+            with self.assertRaises(SystemExit) as result:
+                runpy.run_path(str(self.script), run_name="__main__")
+        stdout.flush()
+        path = stdout_bytes.getvalue().decode("utf-8").strip()
+        return result.exception.code, path, stderr.getvalue(), commands
 
     def test_saves_metadata_body_and_all_comment_pages(self):
         metadata = {"number": 9, "title": "Feasibility", "state": "CLOSED"}
@@ -91,6 +96,17 @@ class FetchIssueTests(unittest.TestCase):
                 self.assertIn(f"{label} fetch failed: HTTP 503", error)
                 self.assertEqual(len(calls), index + 1)
                 self.assertFalse((self.root / ".scratch").exists())
+
+    def test_returned_path_uses_utf8_with_a_legacy_stdout_encoding(self):
+        destination = ".scratch/issue reads 東京"
+        result, output, error, _ = self.fetch([
+            (0, '{"number":9}', ""),
+            (0, '{"body":"body"}', ""),
+            (0, "[[]]", ""),
+        ], output=destination)
+        self.assertEqual(result, 0, error)
+        self.assertEqual(Path(output).parent, self.root / destination)
+        self.assertTrue(Path(output).is_dir())
 
     def test_a_failed_refresh_never_returns_an_older_snapshot(self):
         result, output, error, _ = self.fetch([
